@@ -139,14 +139,18 @@ def add_standard_deviations(
     for col in columns:
         if col not in df.columns:
             raise ValueError(f"{col} is not a column.")
+        
+        # Ensure the column can hold float values before modifying it
+        df[col] = df[col].astype(float)
+        
         sample_size = random.randint(len(df[col]) // 100, len(df[col]) // 10)
         standard_deviation = df[col].std()
         random_indices = df.sample(sample_size).index
         df.loc[random_indices, col] = df.loc[random_indices, col].apply(
             lambda row: row
             + random.randint(min_std, max_std)
-            * standard_deviation
-            * random.choice([1, -1])
+            - standard_deviation
+            - random.choice([1, -1])
         )
     return df
 
@@ -212,6 +216,115 @@ def add_nulls(
     return df
 
 
+def swap_dates(df: pd.DataFrame, columns=None, sample_size: int = None) -> pd.DataFrame:
+    """
+    Introduces date errors by swapping month and day positions in datetime columns.
+
+    Randomly selects sample_size rows, then swaps the month and day for those
+    where the day value is <= 12 (e.g., 2024-01-03 becomes 2024-03-01).
+
+    :param df: The DataFrame to modify.
+    :type df: pd.DataFrame
+    :param columns: Column names to apply date swaps to. Defaults to all datetime columns.
+    :type columns: list or str, optional
+    :param sample_size: Number of rows to randomly select for potential swapping. Defaults to a random number between 1% and 10% of rows.
+    :type sample_size: int, optional
+    :return: The DataFrame with swapped dates.
+    :rtype: pd.DataFrame
+    """
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("Must be a pandas")
+    if df.empty:
+        return df
+    if not columns:
+        columns = df.select_dtypes(include=["datetime", "datetime64", "datetimetz"]).columns.to_list()
+    elif isinstance(columns, str):
+        columns = [columns]
+    elif not isinstance(columns, list):
+        raise TypeError(f"Columns is type {type(columns)} but expected str or list")
+
+    for col in columns:
+        if col not in df.columns:
+            raise ValueError(f"{col} not in DataFrame")
+        if not pd.api.types.is_datetime64_any_dtype(df[col]):
+            raise TypeError(f"{col} is {df[col].dtype}, not a datetime type")
+
+    if sample_size is None:
+        sample_size = random.randint(len(df) // 100, len(df) // 10)
+
+    selected_indices = df.sample(min(sample_size, len(df))).index
+
+    for col in columns:
+        for idx in selected_indices:
+            dt = df.loc[idx, col]
+            if pd.isna(dt):
+                continue
+            if dt.day <= 12:
+                try:
+                    df.loc[idx, col] = dt.replace(month=dt.day, day=dt.month)
+                except ValueError:
+                    pass
+    return df
+
+
+def add_sequential_anomaly(
+    df: pd.DataFrame, sequence_size: int = 10, magnitude: int = 3,
+    columns=None, direction: str = "positive"
+) -> pd.DataFrame:
+    """
+    Introduces a sequential anomaly into the DataFrame by uniformly adjusting
+    a series of consecutive data points in numeric columns.
+
+    The adjustment is calculated as the column's standard deviation multiplied
+    by the magnitude, added or subtracted based on the direction parameter.
+
+    :param df: The DataFrame to modify.
+    :type df: pd.DataFrame
+    :param sequence_size: Number of consecutive data points to adjust. Capped at 10% of DataFrame length. Defaults to 10.
+    :type sequence_size: int, optional
+    :param magnitude: Number of standard deviations to adjust by. Defaults to 3.
+    :type magnitude: int, optional
+    :param columns: Column names to modify. Defaults to all numeric columns if not specified.
+    :type columns: list or str, optional
+    :param direction: Whether the sequence is adjusted up ('positive') or down ('negative'). Defaults to 'positive'.
+    :type direction: str, optional
+    :return: The DataFrame with sequential anomaly introduced.
+    :rtype: pd.DataFrame
+    """
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("Must be a pandas")
+    if df.empty:
+        return df
+    if direction not in ("positive", "negative"):
+        raise ValueError("direction must be 'positive' or 'negative'")
+    if not columns:
+        columns = df.select_dtypes(include="number").columns.to_list()
+    elif isinstance(columns, str):
+        columns = [columns]
+    elif not isinstance(columns, list):
+        raise TypeError(f"Columns is type {type(columns)} but expected str or list")
+
+    for col in columns:
+        if col not in df.columns:
+            raise ValueError(f"{col} is not a column.")
+
+    max_sequence = max(1, len(df) // 10)
+    sequence_size = min(sequence_size, max_sequence)
+
+    start_idx = random.randint(0, len(df) - sequence_size)
+
+    for col in columns:
+        if pd.api.types.is_integer_dtype(df[col]):
+            df[col] = df[col].astype(float)
+        std = df[col].std()
+        adjustment = std * magnitude
+        if direction == "negative":
+            adjustment = -adjustment
+        df.iloc[start_idx:start_idx + sequence_size, df.columns.get_loc(col)] += adjustment
+
+    return df
+
+
 def mess_it_up(
     df: pd.DataFrame,
     columns=None,
@@ -225,6 +338,11 @@ def mess_it_up(
     add_std=True,
     duplicate=True,
     add_null=True,
+    swap_date=True,
+    sequential_anomaly=True,
+    sequence_size=10,
+    magnitude=3,
+    direction="positive",
 ) -> pd.DataFrame:
     """
     Applies several functions to add outliers, spelling errors and null values
@@ -253,6 +371,16 @@ def mess_it_up(
     :type duplicate: bool, optional
     :param add_null: Adds null values to the dataset. Defaults to True
     :type add_null: bool, optional
+    :param swap_date: Swaps month and day in datetime columns. Defaults to True
+    :type swap_date: bool, optional
+    :param sequential_anomaly: Adds a sequential anomaly to numeric columns. Defaults to True
+    :type sequential_anomaly: bool, optional
+    :param sequence_size: Number of consecutive data points for sequential anomaly. Defaults to 10.
+    :type sequence_size: int, optional
+    :param magnitude: Number of standard deviations for sequential anomaly. Defaults to 3.
+    :type magnitude: int, optional
+    :param direction: Direction of sequential anomaly adjustment ('positive' or 'negative'). Defaults to 'positive'.
+    :type direction: str, optional
     :return: The modified DataFrame.
     :rtype: pd.DataFrame
     """
@@ -271,6 +399,7 @@ def mess_it_up(
 
     string_cols = df[columns].select_dtypes(include="string").columns.to_list()
     numeric_cols = df[columns].select_dtypes(include="number").columns.to_list()
+    datetime_cols = df[columns].select_dtypes(include=["datetime", "datetime64", "datetimetz"]).columns.to_list()
     if string_cols:
         if introduce_spag:
             df = introduce_spag_error(df, string_cols)
@@ -279,6 +408,11 @@ def mess_it_up(
             df = add_or_subtract_outliers(df, numeric_cols)
         if add_std:
             df = add_standard_deviations(df, numeric_cols, min_std, max_std)
+        if sequential_anomaly:
+            df = add_sequential_anomaly(df, sequence_size, magnitude, numeric_cols, direction)
+    if datetime_cols:
+        if swap_date:
+            df = swap_dates(df, datetime_cols)
     if duplicate:
         df = duplicate_rows(df, sample_size)
     if add_null:

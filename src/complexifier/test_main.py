@@ -10,6 +10,8 @@ from .main import (
     duplicate_rows,
     add_nulls,
     mess_it_up,
+    swap_dates,
+    add_sequential_anomaly,
 )
 
 
@@ -281,3 +283,274 @@ def test_mixed_data_types_add_standard_deviations():
     )
     df_deviations = add_standard_deviations(mixed_df, columns="Float")
     assert "Float" in df_deviations.columns
+
+
+# --- swap_dates tests ---
+
+
+@pytest.fixture
+def date_df():
+    """
+    A fixture with datetime columns for swap_dates tests
+    """
+    return pd.DataFrame(
+        {
+            "Name": ["Alice", "Bob", "Charlie", "David", "Eva",
+                      "Frank", "Grace", "Heidi", "Ivan", "Judy"],
+            "Date": pd.to_datetime([
+                "2024-01-03", "2024-02-05", "2024-03-07", "2024-04-09", "2024-05-11",
+                "2024-06-08", "2024-07-10", "2024-08-12", "2024-09-15", "2024-10-20",
+            ]),
+            "Value": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+        }
+    )
+
+
+def test_swap_dates_returns_dataframe(date_df):
+    """
+    Test that swap_dates returns a DataFrame
+    """
+    result = swap_dates(date_df, columns="Date", sample_size=5)
+    assert isinstance(result, pd.DataFrame)
+
+
+def test_swap_dates_output_is_datetime(date_df):
+    """
+    Test that the output column is still a datetime type
+    """
+    result = swap_dates(date_df, columns="Date", sample_size=5)
+    assert pd.api.types.is_datetime64_any_dtype(result["Date"])
+
+
+def test_swap_dates_only_swaps_eligible_dates(date_df):
+    """
+    Test that only dates with day <= 12 can be swapped
+    """
+    original_dates = date_df["Date"].copy()
+    result = swap_dates(date_df, columns="Date", sample_size=10)
+    for idx in result.index:
+        original = original_dates[idx]
+        swapped = result.loc[idx, "Date"]
+        if original != swapped:
+            assert original.day <= 12, f"Row {idx} was swapped but day was {original.day}"
+
+
+def test_swap_dates_swaps_correctly():
+    """
+    Test that the swap correctly exchanges month and day
+    """
+    df = pd.DataFrame(
+        {"Date": pd.to_datetime(["2024-01-03", "2024-02-05", "2024-03-07"])}
+    )
+    result = swap_dates(df, columns="Date", sample_size=3)
+    for idx in result.index:
+        original = pd.Timestamp("2024-01-03") if idx == 0 else (
+            pd.Timestamp("2024-02-05") if idx == 1 else pd.Timestamp("2024-03-07"))
+        swapped = result.loc[idx, "Date"]
+        if original != swapped:
+            assert swapped.month == original.day
+            assert swapped.day == original.month
+
+
+def test_swap_dates_empty_dataframe():
+    """
+    Test swap_dates with an empty DataFrame
+    """
+    empty_df = pd.DataFrame({"Date": pd.Series([], dtype="datetime64[ns]")})
+    result = swap_dates(empty_df, columns="Date")
+    assert result.empty
+
+
+def test_swap_dates_nonexistent_column(date_df):
+    """
+    Test swap_dates with a nonexistent column
+    """
+    with pytest.raises(ValueError):
+        swap_dates(date_df, columns="Nonexistent")
+
+
+def test_swap_dates_non_datetime_column(date_df):
+    """
+    Test swap_dates raises TypeError for non-datetime column
+    """
+    with pytest.raises(TypeError):
+        swap_dates(date_df, columns="Name")
+
+
+def test_swap_dates_type_error_on_non_dataframe():
+    """
+    Test swap_dates raises TypeError when not given a DataFrame
+    """
+    with pytest.raises(TypeError):
+        swap_dates("not a dataframe", columns="Date")
+
+
+def test_swap_dates_default_columns():
+    """
+    Test swap_dates auto-detects datetime columns when columns=None
+    """
+    df = pd.DataFrame(
+        {
+            "Date1": pd.to_datetime(["2024-01-03", "2024-02-05", "2024-03-07"]),
+            "Date2": pd.to_datetime(["2024-04-06", "2024-05-08", "2024-06-10"]),
+            "Value": [1, 2, 3],
+        }
+    )
+    result = swap_dates(df, sample_size=3)
+    assert pd.api.types.is_datetime64_any_dtype(result["Date1"])
+    assert pd.api.types.is_datetime64_any_dtype(result["Date2"])
+
+
+# --- add_sequential_anomaly tests ---
+
+
+@pytest.fixture
+def numeric_df():
+    """
+    A fixture with numeric columns for add_sequential_anomaly tests
+    """
+    return pd.DataFrame(
+        {
+            "A": list(range(1, 101)),
+            "B": [float(x) * 0.5 for x in range(1, 101)],
+            "Name": [f"item_{i}" for i in range(1, 101)],
+        }
+    )
+
+
+def test_add_sequential_anomaly_returns_dataframe(numeric_df):
+    """
+    Test that add_sequential_anomaly returns a DataFrame
+    """
+    result = add_sequential_anomaly(numeric_df, columns="A")
+    assert isinstance(result, pd.DataFrame)
+
+
+def test_add_sequential_anomaly_positive_direction(numeric_df):
+    """
+    Test that positive direction increases values in the sequence
+    """
+    original = numeric_df["A"].copy()
+    result = add_sequential_anomaly(
+        numeric_df, sequence_size=5, magnitude=3, columns="A", direction="positive"
+    )
+    changed = (result["A"] != original).sum()
+    assert changed > 0
+    for idx in range(len(result)):
+        if result.loc[idx, "A"] != original[idx]:
+            assert result.loc[idx, "A"] > original[idx]
+
+
+def test_add_sequential_anomaly_negative_direction(numeric_df):
+    """
+    Test that negative direction decreases values in the sequence
+    """
+    original = numeric_df["A"].copy()
+    result = add_sequential_anomaly(
+        numeric_df, sequence_size=5, magnitude=3, columns="A", direction="negative"
+    )
+    changed = (result["A"] != original).sum()
+    assert changed > 0
+    for idx in range(len(result)):
+        if result.loc[idx, "A"] != original[idx]:
+            assert result.loc[idx, "A"] < original[idx]
+
+
+def test_add_sequential_anomaly_sequence_size_consecutive(numeric_df):
+    """
+    Test that the anomaly affects consecutive data points
+    """
+    original = numeric_df["A"].copy()
+    result = add_sequential_anomaly(
+        numeric_df, sequence_size=5, magnitude=3, columns="A"
+    )
+    changed_indices = [i for i in range(len(result)) if result.loc[i, "A"] != original[i]]
+    assert len(changed_indices) == 5
+    for i in range(1, len(changed_indices)):
+        assert changed_indices[i] == changed_indices[i - 1] + 1
+
+
+def test_add_sequential_anomaly_uniform_adjustment(numeric_df):
+    """
+    Test that all points in the sequence are adjusted by the same amount
+    """
+    original = numeric_df["A"].copy()
+    result = add_sequential_anomaly(
+        numeric_df, sequence_size=5, magnitude=3, columns="A"
+    )
+    adjustments = []
+    for idx in range(len(result)):
+        diff = result.loc[idx, "A"] - original[idx]
+        if diff != 0:
+            adjustments.append(diff)
+    assert len(set(adjustments)) == 1
+
+
+def test_add_sequential_anomaly_caps_sequence_size(numeric_df):
+    """
+    Test that sequence_size is capped at 10% of DataFrame length
+    """
+    original = numeric_df["A"].copy()
+    result = add_sequential_anomaly(
+        numeric_df, sequence_size=50, magnitude=3, columns="A"
+    )
+    changed_count = (result["A"] != original).sum()
+    assert changed_count <= len(numeric_df) // 10
+
+
+def test_add_sequential_anomaly_empty_dataframe():
+    """
+    Test add_sequential_anomaly with an empty DataFrame
+    """
+    empty_df = pd.DataFrame({"A": pd.Series([], dtype="float64")})
+    result = add_sequential_anomaly(empty_df, columns="A")
+    assert result.empty
+
+
+def test_add_sequential_anomaly_nonexistent_column(numeric_df):
+    """
+    Test add_sequential_anomaly with a nonexistent column
+    """
+    with pytest.raises(ValueError):
+        add_sequential_anomaly(numeric_df, columns="Nonexistent")
+
+
+def test_add_sequential_anomaly_invalid_direction(numeric_df):
+    """
+    Test add_sequential_anomaly with an invalid direction
+    """
+    with pytest.raises(ValueError):
+        add_sequential_anomaly(numeric_df, columns="A", direction="sideways")
+
+
+def test_add_sequential_anomaly_type_error_on_non_dataframe():
+    """
+    Test add_sequential_anomaly raises TypeError when not given a DataFrame
+    """
+    with pytest.raises(TypeError):
+        add_sequential_anomaly("not a dataframe", columns="A")
+
+
+def test_add_sequential_anomaly_default_columns(numeric_df):
+    """
+    Test add_sequential_anomaly auto-detects numeric columns when columns=None
+    """
+    original_a = numeric_df["A"].copy()
+    original_b = numeric_df["B"].copy()
+    result = add_sequential_anomaly(numeric_df, sequence_size=5, magnitude=3)
+    changed_a = (result["A"] != original_a).sum()
+    changed_b = (result["B"] != original_b).sum()
+    assert changed_a > 0
+    assert changed_b > 0
+
+
+def test_add_sequential_anomaly_no_wrap_around(numeric_df):
+    """
+    Test that the sequence does not wrap around the end of the DataFrame
+    """
+    original = numeric_df["A"].copy()
+    result = add_sequential_anomaly(
+        numeric_df, sequence_size=10, magnitude=3, columns="A"
+    )
+    changed_indices = [i for i in range(len(result)) if result.loc[i, "A"] != original[i]]
+    assert max(changed_indices) < len(numeric_df)
