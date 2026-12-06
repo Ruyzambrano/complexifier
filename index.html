@@ -73,6 +73,14 @@
 <li><a class="reference internal" href="#complexifier.add_nulls"><code class="docutils literal notranslate"><span class="pre">add_nulls()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#swap-dates">swap_dates</a><ul>
+<li><a class="reference internal" href="#complexifier.swap_dates"><code class="docutils literal notranslate"><span class="pre">swap_dates()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#add-sequential-anomaly">add_sequential_anomaly</a><ul>
+<li><a class="reference internal" href="#complexifier.add_sequential_anomaly"><code class="docutils literal notranslate"><span class="pre">add_sequential_anomaly()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#mess-it-up">mess_it_up</a><ul>
 <li><a class="reference internal" href="#complexifier.mess_it_up"><code class="docutils literal notranslate"><span class="pre">mess_it_up()</span></code></a></li>
 </ul>
@@ -288,11 +296,66 @@
 </dd></dl>
 
 </section>
+<section id="swap-dates">
+<h3>swap_dates<a class="headerlink" href="#swap-dates" title="Permalink to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="complexifier.swap_dates">
+<span class="sig-prename descclassname"><span class="pre">complexifier.</span></span><span class="sig-name descname"><span class="pre">swap_dates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DataFrame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">DataFrame</span></span></span><a class="headerlink" href="#complexifier.swap_dates" title="Permalink to this definition"></a></dt>
+<dd><p>Introduces date errors by swapping month and day positions in datetime columns.</p>
+<p>Randomly selects sample_size rows, then swaps the month and day for those
+where the day value is &lt;= 12 (e.g., 2024-01-03 becomes 2024-03-01).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>df</strong> (<em>pd.DataFrame</em>) – The DataFrame to modify.</p></li>
+<li><p><strong>columns</strong> (<em>list</em><em> or </em><em>str</em><em>, </em><em>optional</em>) – Column names to apply date swaps to. Defaults to all datetime columns.</p></li>
+<li><p><strong>sample_size</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of rows to randomly select for potential swapping. Defaults to a random number between 1% and 10% of rows.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The DataFrame with swapped dates.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pd.DataFrame</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="add-sequential-anomaly">
+<h3>add_sequential_anomaly<a class="headerlink" href="#add-sequential-anomaly" title="Permalink to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="complexifier.add_sequential_anomaly">
+<span class="sig-prename descclassname"><span class="pre">complexifier.</span></span><span class="sig-name descname"><span class="pre">add_sequential_anomaly</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DataFrame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sequence_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">magnitude</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">direction</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'positive'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">DataFrame</span></span></span><a class="headerlink" href="#complexifier.add_sequential_anomaly" title="Permalink to this definition"></a></dt>
+<dd><p>Introduces a sequential anomaly into the DataFrame by uniformly adjusting
+a series of consecutive data points in numeric columns.</p>
+<p>The adjustment is calculated as the column’s standard deviation multiplied
+by the magnitude, added or subtracted based on the direction parameter.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>df</strong> (<em>pd.DataFrame</em>) – The DataFrame to modify.</p></li>
+<li><p><strong>sequence_size</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of consecutive data points to adjust. Capped at 10% of DataFrame length. Defaults to 10.</p></li>
+<li><p><strong>magnitude</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of standard deviations to adjust by. Defaults to 3.</p></li>
+<li><p><strong>columns</strong> (<em>list</em><em> or </em><em>str</em><em>, </em><em>optional</em>) – Column names to modify. Defaults to all numeric columns if not specified.</p></li>
+<li><p><strong>direction</strong> (<em>str</em><em>, </em><em>optional</em>) – Whether the sequence is adjusted up (‘positive’) or down (‘negative’). Defaults to ‘positive’.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The DataFrame with sequential anomaly introduced.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pd.DataFrame</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
 <section id="mess-it-up">
 <h3>mess_it_up<a class="headerlink" href="#mess-it-up" title="Permalink to this heading"></a></h3>
 <dl class="py function">
 <dt class="sig sig-object py" id="complexifier.mess_it_up">
-<span class="sig-prename descclassname"><span class="pre">complexifier.</span></span><span class="sig-name descname"><span class="pre">mess_it_up</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DataFrame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_std</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_std</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_percent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_percent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">introduce_spag</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">add_outliers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">add_std</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">duplicate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">add_null</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">DataFrame</span></span></span><a class="headerlink" href="#complexifier.mess_it_up" title="Permalink to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">complexifier.</span></span><span class="sig-name descname"><span class="pre">mess_it_up</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DataFrame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_std</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_std</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_percent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_percent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">introduce_spag</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">add_outliers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">add_std</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">duplicate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">add_null</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">swap_date</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sequential_anomaly</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sequence_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">magnitude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">direction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'positive'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">DataFrame</span></span></span><a class="headerlink" href="#complexifier.mess_it_up" title="Permalink to this definition"></a></dt>
 <dd><p>Applies several functions to add outliers, spelling errors and null values</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -309,6 +372,11 @@
 <li><p><strong>add_std</strong> (<em>bool</em><em>, </em><em>optional</em>) – Adds standard deviations to the data. Defaults to True</p></li>
 <li><p><strong>duplicate</strong> (<em>bool</em><em>, </em><em>optional</em>) – Adds duplicate rows to the data. Defaults to True</p></li>
 <li><p><strong>add_null</strong> (<em>bool</em><em>, </em><em>optional</em>) – Adds null values to the dataset. Defaults to True</p></li>
+<li><p><strong>swap_date</strong> (<em>bool</em><em>, </em><em>optional</em>) – Swaps month and day in datetime columns. Defaults to True</p></li>
+<li><p><strong>sequential_anomaly</strong> (<em>bool</em><em>, </em><em>optional</em>) – Adds a sequential anomaly to numeric columns. Defaults to True</p></li>
+<li><p><strong>sequence_size</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of consecutive data points for sequential anomaly. Defaults to 10.</p></li>
+<li><p><strong>magnitude</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of standard deviations for sequential anomaly. Defaults to 3.</p></li>
+<li><p><strong>direction</strong> (<em>str</em><em>, </em><em>optional</em>) – Direction of sequential anomaly adjustment (‘positive’ or ‘negative’). Defaults to ‘positive’.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
