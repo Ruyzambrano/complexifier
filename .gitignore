@@ -8,3 +8,4 @@ testing.py
 .coverage
 .pytest_cache
 docs/build
+.env
