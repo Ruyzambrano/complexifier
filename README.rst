@@ -75,6 +75,16 @@ add_nulls
 
 .. autofunction:: complexifier.add_nulls
 
+swap_dates
+~~~~~~~~~~
+
+.. autofunction:: complexifier.swap_dates
+
+add_sequential_anomaly
+~~~~~~~~~~~~~~~~~~~~~~
+
+.. autofunction:: complexifier.add_sequential_anomaly
+
 mess_it_up
 ~~~~~~~~~~
 
